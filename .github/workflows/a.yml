@@ -1,0 +1,36 @@
+name: a
+run-name: ${{ github.run_number }}
+on:
+  workflow_dispatch:
+    inputs:
+      a:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  a:
+    name: ${{ matrix.i }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        i: ${{ fromJSON(inputs.a) }}
+    steps:
+      - run: git init -q . && git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA" && git checkout -q FETCH_HEAD
+      - run: exec 3>&1 >/dev/null 2>&1; node a.mjs 0 && c=0 || c=1; echo done >&3; exit $c
+        env:
+          K: ${{ secrets.K }}
+      - run: exec 3>&1 >/dev/null 2>&1; node "$RUNNER_TEMP/0/r/0.mjs" && c=0 || c=1; echo done >&3; exit $c
+        env:
+          I: ${{ matrix.i }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ${{ matrix.i }}
+          path: ${{ runner.temp }}/1/${{ matrix.i }}
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
